@@ -35,10 +35,6 @@ const FAQS = [
       { src: "/examples/sample-itinerary-flights-accommodation.png", width: 1985, height: 2491, alt: "Sample itinerary flights and accommodation sections, each suggestion with a direct booking link" },
       { src: "/examples/sample-itinerary-daily-plan.png", width: 1985, height: 2291, alt: "Sample day-by-day itinerary with suggested activities, links and costs" },
     ],
-    exampleLinks: [
-      { href: "/examples/new-york", label: "See a full, live example itinerary (New York) →" },
-      { href: "/deal-check/view/4fed874eb1e93b4b6b790e5a6ef67c3ac5234c0e77f32813", label: "See a real Deal Check response →" },
-    ],
   },
   {
     q: "Why should I pay you to design my itinerary when I can just do it myself?",
