@@ -24,10 +24,45 @@ export const metadata = {
   alternates: { canonical: "/reviews" },
 };
 
+// Nested under the same ProfessionalService entity as app/layout.js's
+// JSON-LD (not a separate Product) — this is schema.org's recommended
+// shape for a local business's own reviews, and keeps us clear of
+// Google's "reviews not visibly shown on the page" review-snippet policy
+// since every review here is also rendered in the page body above.
+function buildReviewJsonLd(reviews, siteUrl) {
+  if (reviews.length === 0) return null;
+  const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+  return {
+    "@context": "https://schema.org",
+    "@type": "ProfessionalService",
+    name: "Jen Voyage",
+    url: siteUrl,
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: Math.round(avg * 10) / 10,
+      reviewCount: reviews.length,
+    },
+    review: reviews.map((r) => ({
+      "@type": "Review",
+      reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+      author: { "@type": "Person", name: r.name },
+      reviewBody: r.quote,
+      datePublished: (r.approved_at || r.created_at)?.slice(0, 10),
+    })),
+  };
+}
+
 export default async function ReviewsPage() {
   const REVIEWS = await listApprovedReviews();
+  const reviewJsonLd = buildReviewJsonLd(REVIEWS, process.env.NEXT_PUBLIC_BASE_URL);
   return (
     <div style={{ fontFamily: "Georgia,serif", backgroundImage: `linear-gradient(rgba(242,237,228,0.88),rgba(242,237,228,0.88)),url('/map-bg.svg')`, backgroundSize: "cover", backgroundAttachment: "fixed", minHeight: "100vh", color: COLORS.ink }}>
+      {reviewJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewJsonLd).replace(/</g, "\\u003c") }}
+        />
+      )}
 
       {/* Minimal nav */}
       <div className="jv-nav" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"1.5rem 2rem", borderBottom:`1px solid ${COLORS.stone}` }}>
