@@ -61,7 +61,14 @@ CREATE TABLE enquiries (
   -- reliable signal on its own. amount_paid is in pence (Stripe's own unit).
   paid_at           TIMESTAMPTZ,
   stripe_session_id TEXT,
-  amount_paid       INTEGER
+  amount_paid       INTEGER,
+
+  -- Set at "Proceed to payment" if a gift voucher was applied, whether it
+  -- covered the full tier price or just part of it (the rest went through
+  -- Stripe as normal). Purely for traceability in the admin view — doesn't
+  -- affect what paid_at/amount_paid mean. The REFERENCES constraint is
+  -- added further down, once the vouchers table itself exists.
+  voucher_id UUID
 );
 
 CREATE INDEX enquiries_email_idx   ON enquiries (email);
@@ -175,6 +182,36 @@ CREATE INDEX deal_checks_response_token_idx ON deal_checks (response_token);
 
 CREATE INDEX deal_checks_handled_idx ON deal_checks (handled_at);
 
+-- Gift vouchers — bought on /gift-voucher (Stripe Checkout, same as a trip
+-- payment) or issued manually by Jen for free (e.g. a goodwill gesture),
+-- then redeemed at "Proceed to payment" against any tier. code is the
+-- human-typeable string the recipient enters; amount_gbp is a flat pound
+-- value, no pence precision needed since tier prices are whole pounds.
+-- Fully consumed on redemption — no partial balance/change tracking, same
+-- as how a physical gift voucher usually works.
+CREATE TABLE vouchers (
+  id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  code                TEXT NOT NULL UNIQUE,
+  amount_gbp          INTEGER NOT NULL CHECK (amount_gbp > 0),
+  purchaser_name      TEXT NOT NULL,
+  purchaser_email     TEXT NOT NULL,
+  recipient_name      TEXT,
+  message             TEXT,
+  -- NULL stripe_session_id + paid_at set at creation means a manually
+  -- issued (free) voucher; otherwise paid_at is only set by the webhook,
+  -- same rule as enquiries.paid_at.
+  stripe_session_id   TEXT,
+  paid_at             TIMESTAMPTZ,
+  expires_at          TIMESTAMPTZ NOT NULL,
+  redeemed_at         TIMESTAMPTZ,
+  redeemed_enquiry_id UUID REFERENCES enquiries(id)
+);
+
+CREATE INDEX vouchers_code_idx ON vouchers (code);
+
+ALTER TABLE enquiries ADD CONSTRAINT enquiries_voucher_id_fkey FOREIGN KEY (voucher_id) REFERENCES vouchers(id);
+
 -- Revoke anonymous access — all DB access goes through the service role key on the server
 REVOKE ALL ON enquiries           FROM anon, authenticated;
 REVOKE ALL ON magic_links         FROM anon, authenticated;
@@ -182,6 +219,7 @@ REVOKE ALL ON itinerary_templates FROM anon, authenticated;
 REVOKE ALL ON reviews             FROM anon, authenticated;
 REVOKE ALL ON admin_mfa           FROM anon, authenticated;
 REVOKE ALL ON deal_checks         FROM anon, authenticated;
+REVOKE ALL ON vouchers            FROM anon, authenticated;
 
 -- Enable RLS with no policies — hard default-deny for anon/authenticated.
 -- The server-side service role key bypasses RLS entirely, so the app is
@@ -193,3 +231,4 @@ ALTER TABLE itinerary_templates  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE reviews              ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_mfa            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE deal_checks          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vouchers             ENABLE ROW LEVEL SECURITY;

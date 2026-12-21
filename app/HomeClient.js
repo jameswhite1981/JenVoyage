@@ -391,6 +391,10 @@ export default function JenVoyagePage() {
   const [preview, setPreview]     = useState(null);
   const [proceeding, setProceeding] = useState(false);
   const [cancellationChoice, setCancellationChoice] = useState(null);
+  const [voucherInput, setVoucherInput] = useState("");
+  const [voucherApplied, setVoucherApplied] = useState(null); // { code, amountGBP }
+  const [voucherStatus, setVoucherStatus] = useState(""); // "", "checking", "error"
+  const [voucherError, setVoucherError] = useState("");
   const [contactMethod, setContactMethod] = useState(null);
   const [requestingContact, setRequestingContact] = useState(false);
   const [form, setForm]   = useState({
@@ -545,6 +549,38 @@ export default function JenVoyagePage() {
     return () => { cancelled = true; };
   }, [screen, enquiryId]);
 
+  const applyVoucher = async () => {
+    const code = voucherInput.trim();
+    if (!code) return;
+    setVoucherStatus("checking");
+    setVoucherError("");
+    try {
+      const res = await fetch("/api/voucher/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        setVoucherApplied({ code, amountGBP: data.amountGBP });
+        setVoucherStatus("");
+      } else {
+        setVoucherStatus("error");
+        setVoucherError(data?.error || "Couldn't apply that voucher.");
+      }
+    } catch {
+      setVoucherStatus("error");
+      setVoucherError("Couldn't apply that voucher. Please try again.");
+    }
+  };
+
+  const removeVoucher = () => {
+    setVoucherApplied(null);
+    setVoucherInput("");
+    setVoucherStatus("");
+    setVoucherError("");
+  };
+
   const proceedToPayment = async () => {
     if (!cancellationChoice) { alert("Please choose how you'd like to receive your itinerary before continuing."); return; }
     setProceeding(true);
@@ -552,11 +588,20 @@ export default function JenVoyagePage() {
       const res = await fetch(`/api/enquiry/${enquiryId}/proceed`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ cancellationChoice }),
+        body: JSON.stringify({ cancellationChoice, voucherCode: voucherApplied?.code }),
       });
       const data = await res.json();
+      if (data?.fullyCoveredByVoucher) {
+        setScreen("proceeded");
+        return;
+      }
       if (data?.url) {
         window.location.href = data.url; // off to Stripe Checkout — leave 'proceeding' true while the page navigates away
+        return;
+      }
+      if (data?.error) {
+        setProceeding(false);
+        alert(data.error);
         return;
       }
     } catch {}
@@ -625,6 +670,7 @@ export default function JenVoyagePage() {
           <a href="/reviews" style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>Reviews</a>
           <a href="/faq" style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>FAQ</a>
           <a href="/deal-check" style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>Deal Check</a>
+          <a href="/gift-voucher" style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>Gift Voucher</a>
           <button onClick={()=>setScreen("pricing")} style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, background:"none", border:"none", cursor:"pointer", padding:0 }}>Pricing</button>
           <a href={CONTACT_MAILTO} style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none", border:`1px solid ${COLORS.dusk}`, padding:"0.4rem 0.9rem" }}>Contact</a>
         </div>
@@ -792,7 +838,45 @@ export default function JenVoyagePage() {
               Here&apos;s what your first day might look like, but to see a fully personalised itinerary – including accommodation, flights and suggestions on trips or places to visit (all complete with links for easy, instant booking) – please continue to payment.
             </p>
             <div style={{ ...sans, fontSize:"0.78rem", letterSpacing:"0.05em", color:COLORS.dusk, marginBottom:"1.75rem" }}>
-              Based on your trip, this is <strong style={{ color:COLORS.ink }}>{tier.name}</strong>, priced at <strong style={{ color:COLORS.ink }}>£{tier.amountGBP}</strong>.
+              Based on your trip, this is <strong style={{ color:COLORS.ink }}>{tier.name}</strong>, priced at{" "}
+              {voucherApplied ? (
+                <>
+                  <strong style={{ color:COLORS.ink, textDecoration:"line-through", opacity:0.6 }}>£{tier.amountGBP}</strong>{" "}
+                  {voucherApplied.amountGBP >= tier.amountGBP ? (
+                    <strong style={{ color:COLORS.ink }}>£0 — fully covered by your gift voucher!</strong>
+                  ) : (
+                    <strong style={{ color:COLORS.ink }}>£{tier.amountGBP - voucherApplied.amountGBP}, after your £{voucherApplied.amountGBP} gift voucher</strong>
+                  )}
+                </>
+              ) : (
+                <strong style={{ color:COLORS.ink }}>£{tier.amountGBP}</strong>
+              )}.
+            </div>
+
+            <div style={{ ...sans, textAlign:"left", background:COLORS.white, border:`1px solid ${COLORS.stone}`, padding:"1.5rem 1.75rem", marginBottom:"1.75rem" }}>
+              {voucherApplied ? (
+                <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:"0.75rem", flexWrap:"wrap" }}>
+                  <span style={{ fontSize:"0.85rem", color:COLORS.ink }}>Gift voucher <strong>{voucherApplied.code}</strong> applied (£{voucherApplied.amountGBP}).</span>
+                  <button onClick={removeVoucher} style={{ ...sans, fontSize:"0.75rem", letterSpacing:"0.05em", textTransform:"uppercase", color:COLORS.dusk, background:"none", border:"none", cursor:"pointer", padding:0, textDecoration:"underline" }}>Remove</button>
+                </div>
+              ) : (
+                <div>
+                  <label style={{ ...sans, fontSize:"0.72rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, display:"block", marginBottom:"0.5rem" }}>Have a gift voucher?</label>
+                  <div style={{ display:"flex", gap:"0.5rem", flexWrap:"wrap" }}>
+                    <input
+                      type="text"
+                      value={voucherInput}
+                      onChange={(e)=>setVoucherInput(e.target.value)}
+                      placeholder="JV-XXXX-XXXX"
+                      style={{ ...sans, flex:"1 1 180px", padding:"0.6rem 0.75rem", border:`1px solid ${COLORS.stone}`, fontSize:"0.9rem", background:COLORS.white }}
+                    />
+                    <button onClick={applyVoucher} disabled={voucherStatus==="checking" || !voucherInput.trim()} style={btnPrimary}>
+                      {voucherStatus==="checking" ? "Checking…" : "Apply"}
+                    </button>
+                  </div>
+                  {voucherStatus==="error" && <p style={{ ...sans, fontSize:"0.8rem", color:"#B23B3B", marginTop:"0.5rem" }}>{voucherError}</p>}
+                </div>
+              )}
             </div>
 
             <div style={{ ...sans, textAlign:"left", background:COLORS.white, border:`1px solid ${COLORS.stone}`, padding:"1.5rem 1.75rem", marginBottom:"1.75rem" }}>

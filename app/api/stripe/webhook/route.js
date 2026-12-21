@@ -1,5 +1,7 @@
 import { getStripe } from "../../../../lib/stripe.js";
-import { updateEnquiry } from "../../../../lib/storage.js";
+import { updateEnquiry, getVoucher, updateVoucher, redeemVoucher } from "../../../../lib/storage.js";
+import { sendVoucherEmail } from "../../../../lib/email.js";
+import { notifyVoucherPurchased } from "../../../../lib/discord.js";
 
 // Signature verification needs the raw request body, so this must run on
 // the Node.js runtime (not Edge) and must never let Next.js auto-parse the
@@ -28,18 +30,54 @@ export async function POST(request) {
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
     const session = event.data.object;
     const enquiryId = session.metadata?.enquiry_id;
+    const voucherId = session.metadata?.voucher_id;
 
-    if (enquiryId && session.payment_status !== "unpaid") {
+    if (session.payment_status === "unpaid") {
+      return Response.json({ received: true });
+    }
+
+    if (enquiryId) {
       try {
         await updateEnquiry(enquiryId, {
           paid_at: new Date().toISOString(),
           stripe_session_id: session.id,
           amount_paid: session.amount_total, // pence
+          ...(voucherId ? { voucher_id: voucherId } : {}),
         });
+        // A partial voucher applied alongside a Stripe top-up for the remainder —
+        // the full-cover case never reaches Stripe at all, so this only fires here.
+        if (voucherId) await redeemVoucher(voucherId, enquiryId);
       } catch (err) {
         console.error("[stripe] failed to mark enquiry paid for", enquiryId, "—", err?.message || err);
         // Returning 500 makes Stripe retry the webhook rather than silently losing the payment record.
         return new Response("Failed to record payment", { status: 500 });
+      }
+    } else if (voucherId) {
+      // A standalone gift-voucher purchase (no enquiry involved yet).
+      try {
+        const voucher = await updateVoucher(voucherId, {
+          paid_at: new Date().toISOString(),
+          stripe_session_id: session.id,
+        });
+        await sendVoucherEmail(
+          voucher.purchaser_email,
+          voucher.purchaser_name,
+          voucher.code,
+          voucher.amount_gbp,
+          voucher.recipient_name,
+          voucher.message,
+          voucher.expires_at
+        );
+        await notifyVoucherPurchased({
+          code: voucher.code,
+          amount_gbp: voucher.amount_gbp,
+          purchaser_name: voucher.purchaser_name,
+          purchaser_email: voucher.purchaser_email,
+          recipient_name: voucher.recipient_name,
+        });
+      } catch (err) {
+        console.error("[stripe] failed to fulfil voucher purchase for", voucherId, "—", err?.message || err);
+        return new Response("Failed to record voucher payment", { status: 500 });
       }
     }
   } else if (event.type === "checkout.session.async_payment_failed") {
