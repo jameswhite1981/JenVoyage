@@ -33,9 +33,17 @@ export const metadata = {
 // name/address directly in results, not "TravelAgency" — the Service
 // Terms are explicit that Jen Voyage isn't a licensed travel agent or
 // tour operator, and the schema type shouldn't contradict that.
+// A stable @id so other pages (e.g. app/reviews/page.js's aggregateRating/
+// review block) can reference this same entity instead of re-declaring a
+// second, unlinked ProfessionalService with the same name — without it,
+// search engines have no way to know the two JSON-LD blocks describe the
+// same business rather than two coincidentally-identical ones.
+export const BUSINESS_ID = SITE_URL ? `${SITE_URL}/#business` : undefined;
+
 const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "ProfessionalService",
+  "@id": BUSINESS_ID,
   name: "Jen Voyage",
   description: SITE_DESCRIPTION,
   url: SITE_URL,

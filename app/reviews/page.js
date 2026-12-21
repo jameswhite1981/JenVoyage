@@ -3,6 +3,7 @@ import Image from "next/image";
 import Footer from "../components/Footer";
 import ReviewForm from "./ReviewForm.js";
 import { listApprovedReviews } from "../../lib/storage.js";
+import { BUSINESS_ID } from "../layout.js";
 
 const COLORS = {
   sand: "#F2EDE4", stone: "#C8BFB0", ink: "#1C1A17", dusk: "#4A3F35",
@@ -29,14 +30,16 @@ export const metadata = {
 // shape for a local business's own reviews, and keeps us clear of
 // Google's "reviews not visibly shown on the page" review-snippet policy
 // since every review here is also rendered in the page body above.
-function buildReviewJsonLd(reviews, siteUrl) {
+// Shares layout.js's @id rather than re-declaring name/url, so search
+// engines read this as the same business, not a second one with a
+// coincidentally identical name.
+function buildReviewJsonLd(reviews) {
   if (reviews.length === 0) return null;
   const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
   return {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    name: "Jen Voyage",
-    url: siteUrl,
+    "@id": BUSINESS_ID,
     aggregateRating: {
       "@type": "AggregateRating",
       ratingValue: Math.round(avg * 10) / 10,
@@ -54,7 +57,7 @@ function buildReviewJsonLd(reviews, siteUrl) {
 
 export default async function ReviewsPage() {
   const REVIEWS = await listApprovedReviews();
-  const reviewJsonLd = buildReviewJsonLd(REVIEWS, process.env.NEXT_PUBLIC_BASE_URL);
+  const reviewJsonLd = buildReviewJsonLd(REVIEWS);
   return (
     <div style={{ fontFamily: "Georgia,serif", backgroundImage: `linear-gradient(rgba(242,237,228,0.88),rgba(242,237,228,0.88)),url('/map-bg.svg')`, backgroundSize: "cover", backgroundAttachment: "fixed", minHeight: "100vh", color: COLORS.ink }}>
       {reviewJsonLd && (
