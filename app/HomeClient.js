@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import Nav from "./components/Nav";
 import DateRangePicker from "./components/DateRangePicker";
 import TypeaheadSelect from "./components/TypeaheadSelect";
@@ -720,6 +721,17 @@ export default function JenVoyagePage() {
             <button style={btnPrimary} onClick={() => setScreen("form")}>Begin Planning</button>
           </div>
         </div>
+      </div>
+
+      <div style={{ padding:"4rem 1.5rem", textAlign:"center", background:COLORS.white, borderTop:`1px solid ${COLORS.stone}` }}>
+        <div style={{ ...sans, fontSize:"0.68rem", letterSpacing:"0.2em", textTransform:"uppercase", color:COLORS.gold, marginBottom:"0.75rem" }}>See it for yourself</div>
+        <h2 style={{ fontSize:"1.6rem", fontWeight:300, margin:"0 0 0.75rem", color:COLORS.ink }}>A real Jen Voyage itinerary</h2>
+        <p style={{ ...sans, fontSize:"0.88rem", fontWeight:300, color:COLORS.dusk, lineHeight:1.7, maxWidth:"52ch", margin:"0 auto 2rem" }}>
+          Take a look at a full, real example — flights, accommodation and a day-by-day plan, shown exactly as a customer sees it.
+        </p>
+        <Link href="/examples/turkey-blue-lagoon" style={{ ...sans, display:"inline-block", background:COLORS.ink, color:COLORS.white, fontSize:"0.82rem", fontWeight:500, letterSpacing:"0.12em", textTransform:"uppercase", padding:"0.95rem 2.25rem", textDecoration:"none" }}>
+          Blue Lagoons and Hammam Steam: Turkey →
+        </Link>
       </div>
 
       <Footer />

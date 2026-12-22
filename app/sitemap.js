@@ -6,6 +6,7 @@ const PAGES = [
   { path: "/about", changeFrequency: "monthly", priority: 0.8 },
   { path: "/inspiration", changeFrequency: "monthly", priority: 0.8 },
   { path: "/examples/new-york", changeFrequency: "yearly", priority: 0.6 },
+  { path: "/examples/turkey-blue-lagoon", changeFrequency: "yearly", priority: 0.7 },
   { path: "/deal-check", changeFrequency: "monthly", priority: 0.7 },
   { path: "/gift-voucher", changeFrequency: "monthly", priority: 0.7 },
   { path: "/reviews", changeFrequency: "weekly", priority: 0.7 },
