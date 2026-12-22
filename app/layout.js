@@ -57,6 +57,10 @@ const JSON_LD = {
     addressCountry: "GB",
   },
   areaServed: "GB",
+  // Links this entity to the same business's Google Business Profile, so
+  // search engines have a machine-readable signal that the website and the
+  // GBP listing are the same business, not two coincidentally similar ones.
+  sameAs: ["https://g.page/r/CSjL3AH4YC1REBI/review"],
 };
 
 export default function RootLayout({ children }) {
