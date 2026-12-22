@@ -47,6 +47,11 @@ body {
     gap: 0.65rem 1rem !important;
     margin-bottom: 1.5rem !important;
   }
+  .jv-hero-sample {
+    position: static !important;
+    display: block !important;
+    margin-bottom: 0.75rem !important;
+  }
   .jv-field-row {
     grid-template-columns: 1fr !important;
   }
