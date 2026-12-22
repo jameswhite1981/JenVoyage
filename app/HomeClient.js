@@ -664,7 +664,7 @@ export default function JenVoyagePage() {
       <div className="jv-hero-wrap" style={{ minHeight:"100vh", position:"relative", display:"flex", flexDirection:"column", justifyContent:"flex-start", alignItems:"center", textAlign:"center", padding:"5rem 1.5rem 3rem", backgroundImage:"url('/map-bg.svg')", backgroundSize:"cover", backgroundPosition:"center" }}>
         <div style={{ position:"absolute", inset:0, background:"rgba(242,237,228,0.52)" }} />
 
-        <Link href="/examples/turkey-blue-lagoon" className="jv-hero-sample" style={{ position:"absolute", top:"1.25rem", left:"2rem", zIndex:2, ...sans, fontSize:"0.78rem", letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>Sample Itinerary →</Link>
+        <Link href="/examples/turkey-blue-lagoon" className="jv-hero-sample" style={{ position:"absolute", top:"1.25rem", left:"2rem", zIndex:2, ...sans, fontSize:"0.78rem", fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>Sample Itinerary →</Link>
 
         {/* Nav links floating top-right (stacks inline above the hero content on mobile) */}
         <div className="jv-hero-nav" style={{ position:"absolute", top:"1.25rem", right:"2rem", display:"flex", alignItems:"center", gap:"2rem", zIndex:2 }}>
