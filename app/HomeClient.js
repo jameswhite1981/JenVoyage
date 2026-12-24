@@ -664,7 +664,17 @@ export default function JenVoyagePage() {
       <div className="jv-hero-wrap" style={{ minHeight:"100vh", position:"relative", display:"flex", flexDirection:"column", justifyContent:"flex-start", alignItems:"center", textAlign:"center", padding:"5rem 1.5rem 3rem", backgroundImage:"url('/map-bg.svg')", backgroundSize:"cover", backgroundPosition:"center" }}>
         <div style={{ position:"absolute", inset:0, background:"rgba(242,237,228,0.52)" }} />
 
-        <Link href="/examples/turkey-blue-lagoon" className="jv-hero-sample" style={{ position:"absolute", top:"1.25rem", left:"2rem", zIndex:2, ...sans, fontSize:"0.78rem", fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk, textDecoration:"none" }}>Sample Itinerary →</Link>
+        <div className="jv-hero-sample" style={{ position:"absolute", top:"1.25rem", left:"2rem", zIndex:2 }}>
+          <button onClick={()=>setHeroDropdown(d=>d==="samples"?null:"samples")} style={{ ...sans, background:"none", border:"none", padding:0, cursor:"pointer", fontSize:"0.78rem", fontWeight:700, letterSpacing:"0.1em", textTransform:"uppercase", color:COLORS.dusk }}>
+            Sample Itineraries {heroDropdown==="samples" ? "▲" : "▼"}
+          </button>
+          {heroDropdown==="samples" && (
+            <div style={{ position:"absolute", top:"110%", left:0, width:220, background:COLORS.white, border:`1px solid ${COLORS.stone}`, boxShadow:"0 8px 24px rgba(28,26,23,0.15)", padding:"0.5rem 0", zIndex:3, textAlign:"left" }}>
+              <Link href="/examples/turkey-blue-lagoon" style={{ ...sans, display:"block", fontSize:"0.78rem", color:COLORS.dusk, textDecoration:"none", padding:"0.6rem 1rem" }}>Turkey: Blue Lagoon →</Link>
+              <Link href="/examples/portugal-lisbon-sintra" style={{ ...sans, display:"block", fontSize:"0.78rem", color:COLORS.dusk, textDecoration:"none", padding:"0.6rem 1rem" }}>Portugal: Lisbon & Sintra →</Link>
+            </div>
+          )}
+        </div>
 
         {/* Nav links floating top-right (stacks inline above the hero content on mobile) */}
         <div className="jv-hero-nav" style={{ position:"absolute", top:"1.25rem", right:"2rem", display:"flex", alignItems:"center", gap:"2rem", zIndex:2 }}>
